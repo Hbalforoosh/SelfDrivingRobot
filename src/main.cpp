@@ -1,99 +1,20 @@
 #include <Arduino.h>
+#include "config.h"
+#include "sensors.h"
+#include "motors.h"
+#include "perception.h"
 
 void startChildCrossing();
 void finishChildCrossing();
 
-/************
-Refactoring
-Project 
-self-driving
-*************/
-//--Defining Pins--//
-
-//--Motors--//
-
-#define ENA 3
-#define IN1 7
-#define IN2 8
-
-#define ENB 9
-#define IN3 10
-#define IN4 11
-
-#define LEFT_SENSOR A3
-#define RIGHT_SENSOR A2
-#define CROSS_LEFT A4
-#define CROSS_RIGHT A5
-
-//--Ultrasonic--//
-#define LEFT_TRIG 12
-#define LEFT_ECHO 13
-#define RIGHT_TRIG 5
-#define RIGHT_ECHO 6
-
-//--LED--//
-#define YELLOW_LED 4
-
-//--BUZZER--//
-#define BUZZER 2
 
 
 /**************************
 ------Configurations------
 **************************/
 //-------Motor Speed-------//
-int baseSpeed = 70;
-float motorBias = 3.0;
-float steeringGain = 1.0;
-float tunnelGain = 3.0;
-const int TUNNEL_SPEED = 70;
-const int MAX_SPEED = 77;
-const int MIN_SPEED = 70;
 int targetSpeed = MAX_SPEED;
 int currentSpeed = MAX_SPEED;
-const int SPEED_STEP = 1;
-//------Line Follower------//
-const int LINE_THRESHOLD = 500;
-const int LINE_DIVIDER = 48;
-const int LEFT_CORRECTION = 16;
-const int RIGHT_CORRECTION = 18;
-const float ERROR_FILTER_ALPHA = 0.25;
-
-//------Front Sensor-------//
-const int FRONT_THRESHOLD = 400;
-const unsigned long CURVE_HOLD_TIME = 120;
-
-//------Tunnel-----//
-const int TUNNEL_ENTER_DISTANCE = 14;
-const int TUNNEL_EXIT_DISTANCE = 22;
-const unsigned long TUNNEL_CONFIRM_TIME = 120;
-const unsigned long TUNNEL_READ_INTERVAL = 40;
-const float TUNNEL_DEAD_ZONE = 0.8;
-const int TUNNEL_MAX_CORRECTION = 25;
-const float TUNNEL_CURVE_CHANGE = 1.2;
-const float TUNNEL_DANGER_DISTANCE = 6.0;
-
-//-----Tunnel Exit-----//
-const unsigned long TUNNEL_EXIT_TIME = 500;
-
-//-----Preturn Assist-----//
-const int PRETURN_LEFT_PWM = 8;
-const int PRETURN_RIGHT_PWM = 30;
-
-//------Debug-----//
-const bool DEBUG_SERIAL = true;
-
-//------Tunnel Curve Control------//
-const int TUNNEL_CURVE_MIN_SPEED = 42;
-const int TUNNEL_CURVE_MAX_SPEED = 55;
-
-const float TUNNEL_CURVE_GAIN = 2.0;
-
-const int TUNNEL_CURVE_MAX_CORRECTION = 18;
-
-const int TUNNEL_CURVE_DANGER_CORRECTION = 10;
-
-const int TUNNEL_CURVE_SPEED_STEP = 1;
 
 //------Child Cross------//
 const unsigned long CHILD_CROSS_CONFIRM_TIME = 100;
@@ -200,7 +121,6 @@ unsigned long childCrossExitTimer = 0;
 
 unsigned long childConfirmCooldownTimer = 0;
 
-const unsigned long CHILD_CONFIRM_COOLDOWN = 800;
 
 //------Child Cross Control------//
 const int CHILD_CROSS_SPEED = 65;
@@ -219,117 +139,21 @@ int childCrossBeepCount = 0;
 bool childCrossLedState = false;
 
 //------Child Cross Sequence------//
-bool childSequenceArmed = false;
-
-unsigned long childSequenceTimer = 0;
 
 const unsigned long CHILD_CONFIRM_TIME = 150;
-const unsigned long CHILD_SEQUENCE_MAX_TIME = 20000;
+
 
 //------Child Crossing------//
-const int CHILD_SPEED = 68;
+const int CHILD_SPEED = 65;
 
 const unsigned long CHILD_STOP_TIME = 3000;
 const unsigned long CHILD_BEEP_INTERVAL = 1000;
 const unsigned long CHILD_START_RAMP_TIME = 700;
 
-bool childA3Seen = false;
-bool childA2Seen = false;
-bool childA5Seen = false;
 /**********************************
 ------------Hardware Layer---------
 **********************************/
 
-//------Read Line Sensors------//
-void readLineSensors()
-{
-  lineLeft = analogRead(LEFT_SENSOR);
-  lineRight = analogRead(RIGHT_SENSOR);
-}
-
-//------Read Front Sensors------//
-void readFrontSensors()
-{
-  edgeLeft = analogRead(CROSS_LEFT);
-  edgeRight = analogRead(CROSS_RIGHT);
-}
-
-//------Read Ultrasonic Sensors------//
-float readUltrasonic(int trigPin, int echoPin)
-{
-  digitalWrite(trigPin, LOW);
-  delayMicroseconds(2);
-
-  digitalWrite(trigPin, HIGH);
-  delayMicroseconds(10);
-  digitalWrite(trigPin, LOW);
-
-  long duration = pulseIn(echoPin, HIGH, 15000);
-  
-  if (duration == 0)
-  {
-    return 999;
-  }
-  return duration * 0.0343 / 2.0 ;
-}
-
-//------Read Tunnel Sensors------//
-void readTunnelSensors()
-{
-  if (millis() - lastTunnelRead < TUNNEL_READ_INTERVAL)
-  {
-    return;
-  }
-
-  lastTunnelRead = millis();
-  wallLeftRaw = readUltrasonic(LEFT_TRIG, LEFT_ECHO);
-  wallRightRaw = readUltrasonic(RIGHT_TRIG, RIGHT_ECHO);
-
-  if (wallLeft == 999)
-  {
-    wallLeft = wallLeftRaw;
-  }
-  else
-  {
-      wallLeft = 
-    (
-      wallLeft * 2 + 
-      wallLeftRaw 
-    ) / 3.0;
-  }
-
-  if (wallRight == 999)
-  {
-    wallRight = wallRightRaw;
-  }
-  else
-  {
-      wallRight =
-    (
-      wallRight * 2 +
-      wallRightRaw
-    ) / 3.0;
-  }
-
-}
-
-//------General Read Sensors------//
-void readSensors()
-{
-  readLineSensors();
-  readFrontSensors();
-  readTunnelSensors();
-}
-
-//------Set Motor Speed------//
-void setMotorSpeed(int leftPWM , int rightPWM)
-{
-  leftPWM = constrain (leftPWM, 0, 255);
-  rightPWM = constrain (rightPWM , 0, 255);
-
-  analogWrite(ENA, leftPWM);
-  analogWrite(ENB, rightPWM);
-}
 
 //------Startup------//
 void robotStartup()
@@ -497,160 +321,13 @@ void detectCurve()
 
 //------Detect Child Cross------//
 //------Detect Child Cross------//
-void detectChildCross()
-{
-  bool a2Black = (lineRight < LINE_THRESHOLD);
-  bool a3Black = (lineLeft < LINE_THRESHOLD);
-
-  bool a4Black = (edgeLeft > FRONT_THRESHOLD);
-  bool a5Black = (edgeRight > FRONT_THRESHOLD);
-
-  unsigned long now = millis();
-
-  //==================================================
-  // Cooldown
-  //==================================================
-
-  if (now - childConfirmCooldownTimer < CHILD_CONFIRM_COOLDOWN)
-  {
-    return;
-  }
-
-  //==================================================
-  // A4 = Trigger
-  //==================================================
-
-  if (!childSequenceArmed)
-  {
-    if (a4Black)
-    {
-      childSequenceArmed = true;
-      childSequenceTimer = now;
-
-      //------ Reset Latched Sensors ------//
-      childA3Seen = false;
-      childA2Seen = false;
-      childA5Seen = false;
-
-      if (DEBUG_SERIAL)
-      {
-        Serial.println("Child Sequence: A4 -> ARMED");
-      }
-    }
-
-    return;
-  }
-
-  //==================================================
-  // Sequence Timeout
-  //==================================================
-
-  if (now - childSequenceTimer > CHILD_SEQUENCE_MAX_TIME)
-  {
-    childSequenceArmed = false;
-
-    childA3Seen = false;
-    childA2Seen = false;
-    childA5Seen = false;
-
-    if (DEBUG_SERIAL)
-    {
-      Serial.println("Child Sequence: TIMEOUT -> RESET");
-    }
-
-    return;
-  }
-
-  //==================================================
-  // LATCH SENSOR EVENTS
-  //==================================================
-
-  if (a3Black && !childA3Seen)
-  {
-    childA3Seen = true;
-
-    if (DEBUG_SERIAL)
-    {
-      Serial.println("Child Sequence: A3 -> SEEN");
-    }
-  }
-
-  if (a2Black && !childA2Seen)
-  {
-    childA2Seen = true;
-
-    if (DEBUG_SERIAL)
-    {
-      Serial.println("Child Sequence: A2 -> SEEN");
-    }
-  }
-
-  if (a5Black && !childA5Seen)
-  {
-    childA5Seen = true;
-
-    if (DEBUG_SERIAL)
-    {
-      Serial.println("Child Sequence: A5 -> SEEN");
-    }
-  }
-
-  //==================================================
-  // CONFIRMATION
-  //==================================================
-
-  if (
-    childA3Seen &&
-    childA2Seen &&
-    childA5Seen
-  )
-  {
-    if (DEBUG_SERIAL)
-    {
-      Serial.println(">>> CHILD CROSS CONFIRMED <<<");
-    }
-
-    childConfirmCooldownTimer = now;
-    childSequenceArmed = false;
-
-    childA3Seen = false;
-    childA2Seen = false;
-    childA5Seen = false;
-
-    //================================================
-    // ENTRY
-    //================================================
-
-    if (!childMode)
-    {
-      startChildCrossing();
-    }
-
-    //================================================
-    // EXIT
-    //================================================
-
-    else
-    {
-      finishChildCrossing();
-    }
-  }
-}
 //------Detect Parking------//
 void detectParking()
 {
-
+ 
 }
 
 //------General Perception------//
-void perception()
-{
-  detectTunnel();
-  detectRecovery();
-  detectCurve();
-  detectChildCross();
-  detectParking();
-}
 
 /************************
 ---------Control---------
@@ -1039,8 +716,23 @@ void tunnelExitControl()
 }
 
 //------Mission Control-----//
-void missionControl()
+void missionControl(bool childCrossDetected)
 {
+  //==================================================
+  // CHILD CROSS DETECTION
+  //==================================================
+
+  if (childCrossDetected)
+  {
+    if (!childMode)
+    {
+      startChildCrossing();
+    }
+    else
+    {
+      finishChildCrossing();
+    }
+  }
   //==================================================
   // CHILD STOP
   //==================================================
@@ -1105,21 +797,7 @@ void setup()
   {
     Serial.begin(9600);
   }
-  pinMode(IN1, OUTPUT);
-  pinMode(IN2, OUTPUT);
-
-  pinMode(IN3, OUTPUT);
-  pinMode(IN4, OUTPUT);
-
-  pinMode(ENA, OUTPUT);
-  pinMode(ENB, OUTPUT);
-
-  digitalWrite(IN1, HIGH);
-  digitalWrite(IN2, LOW);
-
-  digitalWrite(IN3, HIGH);
-  digitalWrite(IN4, LOW);
-
+  initMotors();
   pinMode(LEFT_TRIG, OUTPUT);
   pinMode(LEFT_ECHO, INPUT);
 
@@ -1143,9 +821,8 @@ void loop()
   readSensors();
 
   //------Mission Detection------
-  perception();
+  bool childCrossDetected = perception();
 
   //------Mission Execution ------
-  missionControl();
-
+  missionControl(childCrossDetected);
 }
