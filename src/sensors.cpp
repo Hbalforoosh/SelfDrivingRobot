@@ -3,19 +3,28 @@
 #include "config.h"
 #include "sensors.h"
 
-extern int lineLeft;
-extern int lineRight;
+//------ Sensor State ------//
 
-extern int edgeLeft;
-extern int edgeRight;
+int lineLeft = 0;
+int lineRight = 0;
 
-extern float wallLeftRaw;
-extern float wallRightRaw;
+int edgeLeft = 0;
+int edgeRight = 0;
 
-extern float wallLeft;
-extern float wallRight;
+float wallLeftRaw = 999;
+float wallRightRaw = 999;
 
-extern unsigned long lastTunnelRead;
+float wallLeft = 999;
+float wallRight = 999;
+
+unsigned long lastTunnelRead = 0;
+
+int wallLeftInvalidCount = 0;
+int wallRightInvalidCount = 0;
+
+const int ULTRASONIC_INVALID_LIMIT = 2;
+
+bool readLeftUltrasonicNext = true;
 
 //------Read Line Sensors------//
 void readLineSensors()
@@ -41,7 +50,7 @@ float readUltrasonic(int trigPin, int echoPin)
   delayMicroseconds(10);
   digitalWrite(trigPin, LOW);
 
-  long duration = pulseIn(echoPin, HIGH, 3000Ul);
+  long duration = pulseIn(echoPin, HIGH, 5000Ul);
 
   if (duration == 0)
   {
@@ -54,42 +63,97 @@ float readUltrasonic(int trigPin, int echoPin)
 //------Read Tunnel Sensors------//
 void readTunnelSensors()
 {
-  if (millis() - lastTunnelRead < TUNNEL_READ_INTERVAL)
+  if (millis() - lastTunnelRead < (TUNNEL_READ_INTERVAL / 2))
   {
     return;
   }
 
   lastTunnelRead = millis();
-  wallLeftRaw = readUltrasonic(LEFT_TRIG, LEFT_ECHO);
-  wallRightRaw = readUltrasonic(RIGHT_TRIG, RIGHT_ECHO);
 
-  if (wallLeft == 999)
+
+  //------ LEFT Ultrasonic ------//
+  if (readLeftUltrasonicNext)
   {
-    wallLeft = wallLeftRaw;
+    wallLeftRaw = readUltrasonic(
+      LEFT_TRIG,
+      LEFT_ECHO
+    );
+
+    if (wallLeftRaw != 999)
+    {
+      wallLeftInvalidCount = 0;
+
+      if (wallLeft == 999)
+      {
+        wallLeft = wallLeftRaw;
+      }
+      else
+      {
+        wallLeft =
+        (
+          wallLeft * 2 +
+          wallLeftRaw
+        ) / 3.0;
+      }
+    }
+    else
+    {
+      wallLeftInvalidCount++;
+
+      if (
+        wallLeftInvalidCount >=
+        ULTRASONIC_INVALID_LIMIT
+      )
+      {
+        wallLeft = 999;
+      }
+    }
   }
+
+
+  //------ RIGHT Ultrasonic ------//
   else
   {
-      wallLeft = 
-    (
-      wallLeft * 2 + 
-      wallLeftRaw 
-    ) / 3.0;
+    wallRightRaw = readUltrasonic(
+      RIGHT_TRIG,
+      RIGHT_ECHO
+    );
+
+    if (wallRightRaw != 999)
+    {
+      wallRightInvalidCount = 0;
+
+      if (wallRight == 999)
+      {
+        wallRight = wallRightRaw;
+      }
+      else
+      {
+        wallRight =
+        (
+          wallRight * 2 +
+          wallRightRaw
+        ) / 3.0;
+      }
+    }
+    else
+    {
+      wallRightInvalidCount++;
+
+      if (
+        wallRightInvalidCount >=
+        ULTRASONIC_INVALID_LIMIT
+      )
+      {
+        wallRight = 999;
+      }
+    }
   }
 
-  if (wallRight == 999)
-  {
-    wallRight = wallRightRaw;
-  }
-  else
-  {
-      wallRight = 
-    (
-      wallRight * 2 + 
-      wallRightRaw 
-    ) / 3.0;
-  }
+
+  readLeftUltrasonicNext =
+    !readLeftUltrasonicNext;
 }
-
 //------General Read Sensors------//
 void readSensors()
 {

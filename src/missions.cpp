@@ -1,0 +1,248 @@
+#include <Arduino.h>
+
+#include "config.h"
+#include "motors.h"
+#include "missions.h"
+#include "controllers.h"
+
+//------ Mission State ------//
+bool tunnelExitMode = false;
+bool parkingMode = false;
+bool tunnelMode = false;
+//------Child Mission State------//
+bool childMode = false;
+
+bool childStopping = false;
+bool childStarting = false;
+
+unsigned long childStopTimer = 0;
+unsigned long childStartTimer = 0;
+unsigned long childBeepTimer = 0;
+
+int childBeepCount = 0;
+
+//------Start Mission Child Cross------//
+void startChildCrossing()
+{
+  childStopping = true;
+  childStarting = false;
+
+  childStopTimer = millis();
+  childBeepTimer = millis() - 800;
+
+  childBeepCount = 0;
+
+  childMode = false;
+  
+  setMotorSpeed(0, 0);
+
+  //if (DEBUG_SERIAL)
+  //{
+    //Serial.println(">>> Child Mission Start <<<");
+  //}
+}
+
+//------Finish Child Crossing------//
+void finishChildCrossing()
+{
+  childMode = false;
+  childStopping = false;
+  childStarting = false;
+
+  //------Turn Off Child Indicators------//
+  digitalWrite(YELLOW_LED, LOW);
+  noTone(BUZZER);
+
+  //------Reset Child Controller------//
+  childBeepCount = 0;
+
+  //------Reset Line Tracking Controller------//
+  resetLineController(CHILD_SPEED);
+
+  //if (DEBUG_SERIAL)
+  //{
+    //Serial.println(">>> CHILD CROSSING FINISHED <<<");
+    //Serial.println(">>> HANDING CONTROL TO LINE TRACKING <<<");
+  //}
+}
+
+//------Stop & Beep Control------//
+void childStopControl()
+{
+  unsigned long now = millis();
+
+  //------LED Blinking------//
+  if ((now / 250) % 2 == 0)
+  {
+    digitalWrite(YELLOW_LED, HIGH);
+  }
+  else
+  {
+    digitalWrite(YELLOW_LED, LOW);
+  }
+
+  //------Three Beeps------//
+  if (
+    childBeepCount < 3 &&
+    now - childBeepTimer >= CHILD_BEEP_INTERVAL
+  )
+  {
+    tone(BUZZER, 2000, 150);
+    childBeepCount++;
+    childBeepTimer = now;
+
+    //if (DEBUG_SERIAL)
+    //{
+      //Serial.print("Child Beep: ");
+      //Serial.println(childBeepCount);
+    //}
+  }
+
+  //------Keep Robot Stopped------//
+  setMotorSpeed(0, 0);
+  
+  //------Stop Finished------//
+  if (now - childStopTimer >= CHILD_STOP_TIME)
+  {
+    childStopping = false;
+    childStarting = true;
+
+    childStartTimer = now;
+
+    childMode = true;
+
+    //if (DEBUG_SERIAL)
+    //{
+      //Serial.println(">>> Child Crossing Start Moving <<<");
+    //}
+  }
+}
+
+//------Soft Start PWM In Child Crossing------//
+void childStartControl()
+{
+  unsigned long now = millis();
+
+  unsigned long elapsed = now - childStartTimer;
+
+  if (elapsed >= CHILD_START_RAMP_TIME)
+  {
+    setLineControllerSpeed(CHILD_SPEED);
+
+    childStarting = false;
+
+    //if (DEBUG_SERIAL)
+    //{
+      //Serial.println(">>> Child Speed Reached <<<");
+    //}
+
+    return;
+  }
+
+  int rampSpeed = map(
+    elapsed,
+    0,
+    CHILD_START_RAMP_TIME,
+    0,
+    CHILD_SPEED
+  );
+
+  setLineControllerSpeed(rampSpeed);
+  applyLineControllerOutput();
+}
+
+//------Parking Control------//
+void parkingControl()
+{
+
+}
+
+//------Tunnel Exit Control------//
+void tunnelExitControl()
+{
+
+}
+
+//------Mission Control-----//
+void missionControl(bool childCrossDetected)
+{
+  //==================================================
+  // CHILD CROSS DETECTION
+  //==================================================
+
+  if (childCrossDetected)
+  {
+    if (!childMode)
+    {
+      startChildCrossing();
+    }
+    else
+    {
+      finishChildCrossing();
+    }
+  }
+  //==================================================
+  // CHILD STOP
+  //==================================================
+
+  if (childStopping)
+  {
+    childStopControl();
+    return;
+  }
+
+  //==================================================
+  // CHILD START
+  //==================================================
+
+  if (childStarting)
+  {
+    childStartControl();
+    return;
+  }
+
+  //==================================================
+  // CHILD CROSSING
+  //==================================================
+
+  if (childMode)
+  {
+    lineTrackingChild();
+    return;
+  }
+
+  //------ Tunnel Indicator ------//
+
+  if (tunnelMode)
+  {
+    digitalWrite(YELLOW_LED, HIGH);
+  }
+  else
+  {
+    digitalWrite(YELLOW_LED, LOW);
+  }
+
+  //==================================================
+  // OTHER MISSIONS
+  //==================================================
+
+  if (parkingMode)
+  {
+    parkingControl();
+  }
+
+  else if (tunnelExitMode)
+  {
+    tunnelExitControl();
+  }
+
+  else if (tunnelMode)
+  {
+    tunnelTracking();
+  }
+
+  else
+  {
+    drivingControl();
+  }
+}

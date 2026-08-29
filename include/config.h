@@ -41,9 +41,9 @@ const float tunnelGain = 3.0;
 
 const int TUNNEL_SPEED = 70;
 
-const int MAX_SPEED = 65;
+const int MAX_SPEED = 75;
 
-const int MIN_SPEED = 60;
+const int MIN_SPEED = 65;
 
 const int SPEED_STEP = 1;
 
@@ -62,6 +62,15 @@ const int RIGHT_CORRECTION = 18;
 
 const float ERROR_FILTER_ALPHA = 0.25;
 
+const int RATE_STEP = 2;
+
+const unsigned long LINE_REACQUIRE_TIME = 200;
+const int LINE_REAQUIRE_MAX_CORRECTION = 12;
+
+//------ Line Recovery ------//
+
+const int RECOVERY_LEFT_PWM  = 35;
+const int RECOVERY_RIGHT_PWM = 35;
 
 /**********************************
  *         Front Sensor
@@ -91,6 +100,13 @@ const int TUNNEL_MAX_CORRECTION = 25;
 const float TUNNEL_CURVE_CHANGE = 1.2;
 
 const float TUNNEL_DANGER_DISTANCE = 6.0;
+
+const unsigned long TUNNEL_CORRECTION_INTERVAL = 5;
+
+//------ Tunnel Controller ------//
+
+const float TUNNEL_STEERING_GAIN = 1.5;
+const int TUNNEL_RATE_STEP = 1;
 
 
 /**********************************
@@ -131,7 +147,17 @@ const int TUNNEL_CURVE_MAX_CORRECTION = 18;
 const int TUNNEL_CURVE_DANGER_CORRECTION = 10;
 
 const int TUNNEL_CURVE_SPEED_STEP = 1;
-
+/*************************
+      Child Mission
+ ************************/
 //------Child Cross Detection------//
 const unsigned long CHILD_SEQUENCE_MAX_TIME = 20000;
 const unsigned long CHILD_CONFIRM_COOLDOWN = 800;
+
+//------Child Crossing------//
+const int CHILD_SPEED = 65;
+
+const unsigned long CHILD_STOP_TIME = 3000;
+const unsigned long CHILD_BEEP_INTERVAL = 1000;
+const unsigned long CHILD_START_RAMP_TIME = 700;
+
