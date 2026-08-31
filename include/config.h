@@ -64,7 +64,6 @@ const float ERROR_FILTER_ALPHA = 0.25;
 
 const int RATE_STEP = 2;
 
-const unsigned long LINE_REACQUIRE_TIME = 200;
 const int LINE_REAQUIRE_MAX_CORRECTION = 12;
 
 //------ Line Recovery ------//

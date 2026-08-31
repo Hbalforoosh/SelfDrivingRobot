@@ -186,8 +186,6 @@ bool perception()
 
     detectParking();
 
-    static unsigned long debugTimer = 0;
-
     //if (DEBUG_SERIAL && millis() - debugTimer >= 200)
     //{
       //debugTimer = millis();
@@ -374,9 +372,6 @@ void detectTunnel()
           //------Reset Tunnel Controller------//
           tunnelError = 0;
           resetTunnelController();
-
-          //------Smooth Line Reacquisition------//
-          startLineReacquisition();
         }
       }
 

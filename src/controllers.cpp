@@ -8,9 +8,6 @@
 extern int lineLeft;
 extern int lineRight;
 
-extern int edgeLeft;
-extern int edgeRight;
-
 //------Tunnel sensor state------//
 extern float wallLeft;
 extern float wallRight;
@@ -28,9 +25,6 @@ float filteredError = 0;
 float targetCorrection = 0;
 float currentCorrection = 0;
 
-bool lineReacquiring = false;
-unsigned long lineReacquireTimer = 0;
-
 //------ Tunnel Controller State ------//
 
 float targetTunnelCorrection = 0;
@@ -42,35 +36,7 @@ unsigned long lastTunnelCorrectionUpdate = 0;
 void lineTracking()
 {
 
-  static unsigned long exitDebugTimer = 0;
-
-  if (
-    lineReacquiring &&
-    DEBUG_SERIAL &&
-    millis() - exitDebugTimer >= 25
-  )
-  {
-    exitDebugTimer = millis();
-
-    Serial.print("EXIT L=");
-    Serial.print(lineLeft);
-
-    Serial.print(" R=");
-    Serial.print(lineRight);
-
-    Serial.print(" A4=");
-    Serial.print(edgeLeft);
-
-    Serial.print(" A5=");
-    Serial.print(edgeRight);
-
-    Serial.print(" recL=");
-    Serial.print(recoveryLeft);
-
-    Serial.print(" recR=");
-    Serial.println(recoveryRight);
-  }
-  //------Recovery Priority------//
+   //------Recovery Priority------//
   if (recoveryLeft)
   {
     setMotorSpeed(
@@ -183,24 +149,10 @@ void lineTrackingChild()
 
   targetCorrection = filteredError * steeringGain;
 
-  int correctionLimit = 40;
-  
-  if (lineReacquiring)
-  {
-    if (millis() - lineReacquireTimer < LINE_REACQUIRE_TIME)
-    {
-      correctionLimit = LINE_REAQUIRE_MAX_CORRECTION;
-    }
-    else
-    {
-      lineReacquiring = false;
-    }
-  }
-
   targetCorrection = constrain(
     targetCorrection,
-    -correctionLimit,
-    correctionLimit
+    -40,
+    40
   );
   //------ Rate Limiter ------//
   if (currentCorrection < targetCorrection)
@@ -351,13 +303,4 @@ void tunnelTracking()
     TUNNEL_SPEED - currentTunnelCorrection + motorBias,
     TUNNEL_SPEED + currentTunnelCorrection
   );
-}
-
-void startLineReacquisition()
-{
-  lineReacquiring = true;
-  lineReacquireTimer = millis();
-  currentCorrection = 0;
-  filteredError = 0;
-  targetCorrection = 0;
 }
