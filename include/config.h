@@ -26,6 +26,10 @@
 
 #define BUZZER 2
 
+#define PARK_TRIG A0
+#define PARK_ECHO A1
+
+#define RED_LED 1
 
 /**********************************
  *       Motor Configuration
@@ -39,11 +43,11 @@ const float steeringGain = 1.0;
 
 const float tunnelGain = 3.0;
 
-const int TUNNEL_SPEED = 70;
+const int TUNNEL_SPEED = 71;
 
-const int MAX_SPEED = 75;
+const int MAX_SPEED = 77;
 
-const int MIN_SPEED = 65;
+const int MIN_SPEED = 70;
 
 const int SPEED_STEP = 1;
 
@@ -130,7 +134,7 @@ const int PRETURN_RIGHT_PWM = 30;
  *              Debug
  **********************************/
 
-const bool DEBUG_SERIAL = true;
+const bool DEBUG_SERIAL = false;
 
 
 /**********************************
@@ -156,9 +160,16 @@ const unsigned long CHILD_SEQUENCE_MAX_TIME = 20000;
 const unsigned long CHILD_CONFIRM_COOLDOWN = 800;
 
 //------Child Crossing------//
-const int CHILD_SPEED = 65;
+const int CHILD_SPEED = 70;
 
 const unsigned long CHILD_STOP_TIME = 3000;
 const unsigned long CHILD_BEEP_INTERVAL = 1000;
 const unsigned long CHILD_START_RAMP_TIME = 700;
+const unsigned long CHILD_EXIT_RAMP_TIME = 700;
 
+
+//------Parking------//
+const float PARKING_STOP_DISTANCE = 16.5;
+const unsigned long PARKING_READ_INTERVAL = 40;
+const unsigned long PARKING_CONFIRM_TIME = 120;
+const unsigned long PARKING_LED_DELAY = 300;

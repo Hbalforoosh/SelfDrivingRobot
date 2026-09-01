@@ -36,10 +36,16 @@ void setup()
   pinMode(RIGHT_ECHO, INPUT);
 
   pinMode(YELLOW_LED, OUTPUT);
+  pinMode(RED_LED, OUTPUT);
+
+  pinMode(PARK_TRIG, OUTPUT);
+  pinMode(PARK_ECHO, INPUT);
+
+  digitalWrite(PARK_TRIG, LOW);
 
   digitalWrite(YELLOW_LED, LOW);
-
-  setMotorSpeed(0,0);
+  digitalWrite(RED_LED, LOW);
+  setMotorSpeed(0, 0);
   robotStartup();
 }
 
@@ -53,4 +59,8 @@ void loop()
   bool childCrossDetected = perception();
 
   missionControl(childCrossDetected);
+
+  readParkingSensor();
+
+ 
 }

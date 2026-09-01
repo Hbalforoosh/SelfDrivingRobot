@@ -52,7 +52,13 @@ bool tunnelExitPending = false;
 unsigned long tunnelExitDetectTimer = 0;
 
 float tunnelError = 0;
+int completedTunnelCount = 0;
+bool parkingArmed = false;
 
+//------Parking State------//
+bool parkingPending = false;
+unsigned long parkingDetectTimer = 0;
+extern bool parkingMode;
 //------Detect Child Crossing------//
 bool detectChildCross()
 {
@@ -63,6 +69,7 @@ bool detectChildCross()
   bool a5Black = (edgeRight > FRONT_THRESHOLD);
 
   unsigned long now = millis();
+  
 
   //==================================================
   // Cooldown
@@ -290,6 +297,34 @@ void detectCurve()
  );
 }
 
+//------Register Completed Tunnel------//
+void registerTunnelExit()
+{
+  if (completedTunnelCount < 2)
+  {
+    completedTunnelCount++;
+  }
+
+  if (DEBUG_SERIAL)
+  {
+    Serial.print("TUNNEL COMPLETED: ");
+    Serial.println(completedTunnelCount);
+  }
+
+  //------Arm Parking Only After Tunnel 2------//
+  if (
+    completedTunnelCount >= 2 &&
+    !parkingArmed
+  )
+  {
+    parkingArmed = true;
+
+    if (DEBUG_SERIAL)
+    {
+      Serial.println(">>> PARKING ARMED <<<");
+    }
+  }
+}
 //------Detect Tunnel------//
 void detectTunnel()
 {
@@ -349,6 +384,9 @@ void detectTunnel()
         tunnelError = 0;
         resetTunnelController();
 
+        //------Tunnel Completed------//
+        registerTunnelExit();
+
         return;
       }
 
@@ -372,6 +410,9 @@ void detectTunnel()
           //------Reset Tunnel Controller------//
           tunnelError = 0;
           resetTunnelController();
+
+          //------Tunnel Completed------//
+          registerTunnelExit();
         }
       }
 
@@ -386,5 +427,47 @@ void detectTunnel()
 //------Detect Parking------//
 void detectParking()
 {
- 
+  if (!parkingArmed || parkingMode)
+  {
+    return;
+  }
+
+  // Front ultrasonic is active only after Tunnel 2
+  readParkingSensor();
+
+  bool stopDistanceDetected =
+  (
+    parkingDistance != 999 &&
+    parkingDistance <= PARKING_STOP_DISTANCE
+  );
+
+  if (stopDistanceDetected)
+  {
+    if (!parkingPending)
+    {
+      parkingPending = true;
+      parkingDetectTimer = millis();
+    }
+
+    if (
+      millis() - parkingDetectTimer >=
+      PARKING_CONFIRM_TIME
+    )
+    {
+      parkingMode = true;
+      parkingArmed = false;
+      parkingPending = false;
+
+      if (DEBUG_SERIAL)
+      {
+        Serial.print(">>> PARKING STOP DISTANCE: ");
+        Serial.print(parkingDistance);
+        Serial.println(" cm <<<");
+      }
+    }
+  }
+  else
+  {
+    parkingPending = false;
+  }
 }

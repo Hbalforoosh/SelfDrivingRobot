@@ -26,6 +26,9 @@ const int ULTRASONIC_INVALID_LIMIT = 2;
 
 bool readLeftUltrasonicNext = true;
 
+float parkingDistance = 999;
+
+unsigned long lastParkingRead = 0;
 //------Read Line Sensors------//
 void readLineSensors()
 {
@@ -160,4 +163,34 @@ void readSensors()
   readLineSensors();
   readFrontSensors();
   readTunnelSensors();
+}
+
+void readParkingSensor()
+{
+  if (millis() - lastParkingRead < PARKING_READ_INTERVAL)
+  {
+    return;
+  }
+
+  lastParkingRead = millis();
+
+  digitalWrite(PARK_TRIG, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(PARK_TRIG, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(PARK_TRIG, LOW);
+
+  unsigned long duration =
+    pulseIn(PARK_ECHO, HIGH, 5000UL);
+
+  if (duration == 0)
+  {
+    parkingDistance = 999;
+    return;
+  }
+
+  parkingDistance =
+    duration * 0.034 / 2.0;
 }

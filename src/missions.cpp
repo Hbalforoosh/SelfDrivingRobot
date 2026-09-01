@@ -4,11 +4,13 @@
 #include "motors.h"
 #include "missions.h"
 #include "controllers.h"
-
+#include "sensors.h"
 //------ Mission State ------//
 bool tunnelExitMode = false;
 bool parkingMode = false;
 bool tunnelMode = false;
+bool parkingStopStarted = false;
+unsigned long parkingStopTimer = 0;
 //------Child Mission State------//
 bool childMode = false;
 
@@ -124,46 +126,93 @@ void childStopControl()
 void childStartControl()
 {
   unsigned long now = millis();
-
   unsigned long elapsed = now - childStartTimer;
 
-  if (elapsed >= CHILD_START_RAMP_TIME)
+  //==================================================
+  // SOFT START
+  //==================================================
+
+  if (elapsed < CHILD_START_RAMP_TIME)
   {
-    setLineControllerSpeed(CHILD_SPEED);
+    int rampSpeed = map(
+      elapsed,
+      0,
+      CHILD_START_RAMP_TIME,
+      0,
+      CHILD_SPEED
+    );
 
-    childStarting = false;
-
-    //if (DEBUG_SERIAL)
-    //{
-      //Serial.println(">>> Child Speed Reached <<<");
-    //}
+    setLineControllerSpeed(rampSpeed);
+    applyLineControllerOutput();
 
     return;
   }
 
-  int rampSpeed = map(
-    elapsed,
-    0,
-    CHILD_START_RAMP_TIME,
-    0,
-    CHILD_SPEED
+  //==================================================
+  // CHILD START ALIGNMENT
+  //==================================================
+
+  setLineControllerSpeed(CHILD_SPEED);
+
+  bool a3Black =
+  (
+    lineLeft > LINE_THRESHOLD
   );
 
-  setLineControllerSpeed(rampSpeed);
-  applyLineControllerOutput();
-}
+  unsigned long alignElapsed =
+    elapsed - CHILD_START_RAMP_TIME;
 
+  if (
+    a3Black &&
+    alignElapsed < CHILD_ALIGN_MAX_TIME
+  )
+  {
+    //------Very Small Correction To Right------//
+    setMotorSpeed(
+      CHILD_SPEED + CHILD_ALIGN_CORRECTION + motorBias,
+      CHILD_SPEED - CHILD_ALIGN_CORRECTION
+    );
+
+    return;
+  }
+
+  //==================================================
+  // HAND CONTROL TO CHILD LINE TRACKING
+  //==================================================
+
+  resetLineController(CHILD_SPEED);
+
+  childStarting = false;
+}
 //------Parking Control------//
 void parkingControl()
 {
+  //------Keep Robot Fully Stopped------//
+  setMotorSpeed(0, 0);
 
+  if (!parkingStopStarted)
+  {
+    parkingStopStarted = true;
+    parkingStopTimer = millis();
+
+    return;
+  }
+
+  //------Red LED Only After Full Stop------//
+  if (
+    millis() - parkingStopTimer >=
+    PARKING_LED_DELAY
+  )
+  {
+    digitalWrite(RED_LED, HIGH);
+  }
 }
-
 //------Tunnel Exit Control------//
 void tunnelExitControl()
 {
 
 }
+
 
 //------Mission Control-----//
 void missionControl(bool childCrossDetected)
