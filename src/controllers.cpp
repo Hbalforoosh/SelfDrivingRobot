@@ -24,6 +24,8 @@ int currentSpeed = MAX_SPEED;
 float filteredError = 0;
 float targetCorrection = 0;
 float currentCorrection = 0;
+bool postChildRampActive = false;
+unsigned long postChildRampTimer = 0;
 
 //------ Tunnel Controller State ------//
 
@@ -32,6 +34,14 @@ float currentTunnelCorrection = 0;
 float filteredTunnelError = 0;
 
 unsigned long lastTunnelCorrectionUpdate = 0;
+
+void startPostChildRamp()
+{
+  postChildRampActive = true;
+  postChildRampTimer = millis();
+
+  resetLineController(CHILD_SPEED);
+}
 //------Line Tracking------//
 void lineTracking()
 {
@@ -107,6 +117,32 @@ void lineTracking()
     MIN_SPEED,
     MAX_SPEED
   );
+  //------Smooth Speed Recovery After Child Crossing------//
+  if (postChildRampActive)
+  {
+    unsigned long elapsed =
+      millis() - postChildRampTimer;
+
+    if (elapsed < CHILD_EXIT_RAMP_TIME)
+    {
+      int rampMaxSpeed = map(
+        elapsed,
+        0,
+        CHILD_EXIT_RAMP_TIME,
+        CHILD_SPEED,
+        MAX_SPEED
+      );
+
+      if (targetSpeed > rampMaxSpeed)
+      {
+        targetSpeed = rampMaxSpeed;
+      }
+    }
+    else
+    {
+      postChildRampActive = false;
+    }
+  }
 
   //------Speed Rate Limter------//
   if (currentSpeed < targetSpeed)

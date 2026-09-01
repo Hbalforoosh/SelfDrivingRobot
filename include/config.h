@@ -66,6 +66,8 @@ const int RATE_STEP = 2;
 
 const int LINE_REAQUIRE_MAX_CORRECTION = 12;
 
+const unsigned long CHILD_ALIGN_MAX_TIME = 300;
+const int CHILD_ALIGN_CORRECTION = 2;
 //------ Line Recovery ------//
 
 const int RECOVERY_LEFT_PWM  = 35;

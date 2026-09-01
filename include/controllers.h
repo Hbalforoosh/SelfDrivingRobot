@@ -12,3 +12,4 @@ void tunnelTracking();
 void resetLineController(int speed);
 void setLineControllerSpeed(int speed);
 void applyLineControllerOutput();
+void startPostChildRamp();

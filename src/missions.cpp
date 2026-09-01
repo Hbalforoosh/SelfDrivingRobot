@@ -56,8 +56,8 @@ void finishChildCrossing()
   //------Reset Child Controller------//
   childBeepCount = 0;
 
-  //------Reset Line Tracking Controller------//
-  resetLineController(CHILD_SPEED);
+  //------Smooth Handoff To Normal Line Tracking------//
+  startPostChildRamp();
 
   //if (DEBUG_SERIAL)
   //{
@@ -110,7 +110,9 @@ void childStopControl()
     childStartTimer = now;
 
     childMode = true;
-
+    
+    //------Clean Start For Child Crossing------//
+    resetLineController(0);
     //if (DEBUG_SERIAL)
     //{
       //Serial.println(">>> Child Crossing Start Moving <<<");
@@ -246,3 +248,4 @@ void missionControl(bool childCrossDetected)
     drivingControl();
   }
 }
+
